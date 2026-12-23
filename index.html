@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>식판일기</title>
+<meta name="description" content="하루 다섯 끼니를 식판 한 장에 적는 개인 식단 기록">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F3F6F7">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="식판일기">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="css/style.css?v=1.0.0">
+<!-- 어두운 화면을 골라 두었으면 첫 그림부터 어둡게 -->
+<script>try{var t=JSON.parse(localStorage.getItem("diet.theme"));if(t&&t!=="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="booting">
+<div id="boot" role="status">
+  <svg viewBox="0 0 32 24" aria-hidden="true"><rect x=".4" y=".4" width="31.2" height="23.2" rx="4" style="fill:var(--pan)"/><rect class="w" x="2" y="2" width="9" height="7" rx="1.8"/><rect class="w" style="animation-delay:.12s" x="13" y="2" width="8" height="7" rx="1.8"/><rect class="w" style="animation-delay:.24s" x="23" y="2" width="7" height="7" rx="1.8"/><rect class="w" style="animation-delay:.36s" x="2" y="11" width="15" height="11" rx="1.8"/><rect class="w" style="animation-delay:.48s" x="19" y="11" width="11" height="11" rx="5"/></svg>
+  <p>기록을 불러오고 있습니다</p><button class="btn" hidden>다시 하기</button></div>
+<div id="hello" hidden></div>
+<nav id="tabs" aria-label="주요 화면"></nav>
+<main id="pages"></main>
+<button type="button" id="sync" hidden></button>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">이 앱은 자바스크립트를 켜야 볼 수 있습니다.</p></noscript>
+
+<!-- 순서가 곧 의존 관계다. 새 파일을 넣으면 첫 줄에 FILEV 도 함께 적는다.
+     판을 올릴 때는 VERSION, FILEV, --ver, 아래 ?v= 를 모두 같은 숫자로 바꾼다 -->
+<script src="js/config.js?v=1.0.0"></script>
+<script src="js/base.js?v=1.0.0"></script>
+<script src="js/food.js?v=1.0.0"></script>
+<script src="js/store.js?v=1.0.0"></script>
+<script src="js/server.js?v=1.0.0"></script>
+<script src="js/router.js?v=1.0.0"></script>
+<script src="js/ui.js?v=1.0.0"></script>
+<script src="js/p-day.js?v=1.0.0"></script>
+<script src="js/p-meal.js?v=1.0.0"></script>
+<script src="js/p-cal.js?v=1.0.0"></script>
+<script src="js/p-trend.js?v=1.0.0"></script>
+<script src="js/p-body.js?v=1.0.0"></script>
+<script src="js/p-find.js?v=1.0.0"></script>
+<script src="js/p-food.js?v=1.0.0"></script>
+<script src="js/p-set.js?v=1.0.0"></script>
+<script src="js/p-hello.js?v=1.0.0"></script>
+<script src="js/demo.js?v=1.0.0"></script>
+<script src="js/main.js?v=1.0.0"></script>
+</body>
+</html>
