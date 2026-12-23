@@ -19,8 +19,7 @@ const LOG_TOP = 4, BODY_TOP = 5, FOOD_TOP = 4;           // 자료가 시작하�
 const KEEP_DAYS = 180;                                   // 한 번 들어온 기기를 기억하는 날수
 const MAX_FAIL = 8;                                      // 비밀번호를 이만큼 틀리면 10분 쉰다
 
-/* 앱이 부르는 이름과 [기록] 탭 셋째 줄의 이름. 이름으로 찾으므로 열을 옮겨도 된다.
-   뒤쪽 자동 칸에 같은 이름이 또 있어서 늘 왼쪽 것을 쓴다 */
+/* 앱이 부르는 이름과 [기록] 탭 셋째 줄의 이름. 이름으로 찾으므로 적는 칸끼리는 자리를 바꿔도 된다 */
 const HEAD = {
   "아침": "아침", "점심": "점심", "간식": "간식", "저녁": "저녁", "야식": "야식", "운동": "운동", "분": "분", "운동메모": "운동 메모",
   "취침": "취침", "기상": "기상", "약": "약", "조식": "조식", "중식": "중식", "물": "물", "컨디션": "컨디션", "단백질직접": "단백질 직접", "메모": "메모",
@@ -59,7 +58,18 @@ function route_(q) {
 }
 const stop_ = (code, msg) => { const e = new Error(msg); e.code = code; throw e; };
 const props_ = () => PropertiesService.getScriptProperties();
-const tab_ = name => SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name) || stop_("tab", "시트에서 [" + name + "] 탭을 찾지 못했습니다");
+/* 웹 앱으로 불릴 때는 '지금 열린 시트' 를 쓸 수 없다고 구글 문서에 적혀 있다.
+   그래서 메뉴를 누를 때 이 시트의 번호를 스크립트 속성에 적어 두고, 웹 앱에서는 그 번호로 연다 */
+let book = null;
+function book_() {
+  if (!book) {
+    const id = props_().getProperty("BOOK");
+    book = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  }
+  return book || stop_("tab", "어느 시트인지 모릅니다. 시트의 [식판일기 > 비밀번호 정하기] 를 한 번 눌러 주세요");
+}
+const markBook_ = () => props_().setProperty("BOOK", SpreadsheetApp.getActiveSpreadsheet().getId());
+const tab_ = name => book_().getSheetByName(name) || stop_("tab", "시트에서 [" + name + "] 탭을 찾지 못했습니다");
 const hex_ = b => b.map(x => ("0" + (x & 255).toString(16)).slice(-2)).join("");
 const sha_ = s => hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8));
 const md5_ = s => hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)).slice(0, 12);
@@ -103,7 +113,7 @@ function sweep_() {
 function pull_(q) {
   const have = q.have || {}, sh = tab_(TAB.log), c = cols_(sh), all = months_(sh, c, LOG_TOP, sh.getLastRow() - LOG_TOP + 1), months = {};
   Object.keys(all).forEach(ym => { const h = md5_(JSON.stringify(all[ym])); if (have[ym] !== h) months[ym] = { h: h, rows: all[ym] }; });
-  const out = { ok: true, ver: VER, at: Date.now(), url: SpreadsheetApp.getActiveSpreadsheet().getUrl(), keys: Object.keys(all), months: months, ex: exercises_(sh, c) };
+  const out = { ok: true, ver: VER, at: Date.now(), url: book_().getUrl(), keys: Object.keys(all), months: months, ex: exercises_(sh, c) };
   [["body", bodyRows_], ["foods", foodRows_], ["set", setRows_]].forEach(x => {
     const rows = x[1](), h = md5_(JSON.stringify(rows));
     if (have[x[0]] !== h) out[x[0]] = { h: h, rows: rows };
@@ -112,7 +122,9 @@ function pull_(q) {
 }
 /* 칸 이름 -> 열 번호 */
 function cols_(sh) {
-  const head = sh.getRange(LOG_TOP - 1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => x.replace(/\s+/g, " ").trim()), c = {};
+  const all = sh.getRange(LOG_TOP - 1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => x.replace(/\s+/g, " ").trim()), c = {};
+  /* 자동 칸은 '채소' 부터다. 거기에도 '점심' 같은 이름이 있어, 적는 칸을 그 앞에서만 찾아야 수식을 덮어쓰지 않는다 */
+  const head = all.slice(0, all.indexOf("채소") < 0 ? 20 : all.indexOf("채소"));
   FIELDS.forEach(f => {
     const i = head.findIndex(x => x === HEAD[f] || x.indexOf(HEAD[f] + " (") === 0);
     if (i < 0) stop_("col", "[기록] 탭 셋째 줄에서 '" + HEAD[f] + "' 칸을 찾지 못했습니다");
@@ -157,7 +169,7 @@ function hour_(f, disp, val) {
 }
 function day10_(disp, val) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(disp)) return disp;
-  return val instanceof Date ? Utilities.formatDate(val, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), "yyyy-MM-dd") : "";
+  return val instanceof Date ? Utilities.formatDate(val, book_().getSpreadsheetTimeZone(), "yyyy-MM-dd") : "";
 }
 /* 운동 칸의 고르는 목록. 시트에서 목록을 바꾸면 앱도 따라간다 */
 function exercises_(sh, c) {
@@ -223,9 +235,9 @@ function write_(cell, f, v) {
 }
 /* 3-4 는 날짜로, 012 는 12 로, =로 시작하면 수식으로 바뀐다. 적은 글이 그대로 남지 않으면 글자로 못박는다 */
 function text_(cell, s) {
-  if (/^[=+'@]/.test(s)) { cell.setValue("'" + s); return; }
-  cell.setValue(s);
-  if (cell.getValue() !== s) cell.setValue("'" + s);
+  if (!/^[=+'@]/.test(s)) { cell.setValue(s); if (cell.getValue() === s) return; }
+  cell.setValue("'" + s);
+  if (cell.getValue() !== s) cell.setNumberFormat("@").setValue(s);
 }
 /* 그달을 통째로 돌려준다. 앱이 가진 그달이 낡았어도 이때 맞춰진다 */
 function month_(sh, c, d, row) {
@@ -339,12 +351,14 @@ function setPassword() {
   if (pw.length < 6) { ui.alert("여섯 글자 이상으로 정해 주세요."); return; }
   const salt = Utilities.getUuid().replace(/-/g, "");
   props_().setProperty("PW", salt + ":" + sha_(salt + pw));
+  markBook_();
   dropAll_();
   ui.alert("비밀번호를 정했습니다. 이제 앱에서 이 비밀번호로 들어오면 됩니다.");
 }
 function checkUp() {
   const ui = SpreadsheetApp.getUi(), say = [];
   try {
+    markBook_();
     const sh = tab_(TAB.log), c = cols_(sh), m = months_(sh, c, LOG_TOP, sh.getLastRow() - LOG_TOP + 1), ks = Object.keys(m).sort();
     say.push("기록: " + ks.reduce((n, k) => n + m[k].length, 0) + "일 (" + ks[0] + " ~ " + ks[ks.length - 1] + ")");
     say.push("인바디: " + bodyRows_().length + "번", "음식사전: " + foodRows_().length + "개", "설정: " + setRows_().length + "개");
